@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#181916" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Вход в Leadflow</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #181916;
+        color: #f8f9f4;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-width: 320px;
+        min-height: 100dvh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+        background:
+          radial-gradient(circle at 88% 8%, rgba(202, 255, 77, 0.12), transparent 29rem),
+          radial-gradient(circle at 3% 94%, rgba(112, 89, 245, 0.18), transparent 27rem),
+          #181916;
+      }
+
+      .shell { width: min(100%, 460px); }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 28px;
+        color: #fff;
+        font-size: 18px;
+        font-weight: 850;
+        letter-spacing: -0.04em;
+      }
+
+      .brand-mark {
+        width: 30px;
+        height: 30px;
+        display: grid;
+        place-items: center;
+        border-radius: 9px 9px 9px 3px;
+        background: #caff4d;
+        color: #181916;
+        font-size: 14px;
+        transform: rotate(-2deg);
+      }
+
+      .panel {
+        padding: clamp(24px, 7vw, 34px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 28px;
+        background: #23241f;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+      }
+
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        margin-bottom: 18px;
+        color: #caff4d;
+        font-size: 11px;
+        font-weight: 850;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .status::before {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+        box-shadow: 0 0 0 5px rgba(202, 255, 77, 0.1);
+        content: "";
+      }
+
+      .panel[aria-busy="true"] .status::before {
+        animation: pulse 1.2s ease-in-out infinite;
+      }
+
+      h1 {
+        margin: 0;
+        max-width: 390px;
+        font-size: clamp(34px, 10vw, 52px);
+        line-height: 0.96;
+        letter-spacing: -0.055em;
+      }
+
+      .lead {
+        margin: 20px 0 0;
+        color: #c4c6bd;
+        font-size: 15px;
+        line-height: 1.55;
+      }
+
+      .details {
+        margin: 15px 0 0;
+        color: #8f9189;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      button {
+        width: 100%;
+        min-height: 58px;
+        margin-top: 26px;
+        border: 0;
+        border-radius: 17px;
+        background: #caff4d;
+        color: #181916;
+        cursor: pointer;
+        font: inherit;
+        font-size: 15px;
+        font-weight: 900;
+        transition: transform 140ms ease, opacity 140ms ease;
+      }
+
+      button:hover { transform: translateY(-1px); }
+      button:active { transform: scale(0.985); }
+      button:focus-visible { outline: 3px solid #765ff5; outline-offset: 4px; }
+      button:disabled { cursor: wait; opacity: 0.68; transform: none; }
+
+      .feedback {
+        min-height: 20px;
+        margin: 14px 2px 0;
+        color: #a9aba2;
+        font-size: 12px;
+        line-height: 1.45;
+        text-align: center;
+      }
+
+      .feedback[data-kind="error"] { color: #f6b7ad; }
+      [hidden] { display: none !important; }
+
+      @keyframes pulse {
+        50% { opacity: 0.38; transform: scale(0.78); }
+      }
+
+      @media (max-width: 420px) {
+        body { place-items: stretch center; }
+        .shell { align-self: center; }
+        .panel { border-radius: 24px; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        button { transition: none; }
+        .panel[aria-busy="true"] .status::before { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <div class="brand" aria-label="Leadflow"><span class="brand-mark" aria-hidden="true">L</span>leadflow</div>
+      <section class="panel" id="gateway-panel" aria-labelledby="gateway-title" aria-busy="true">
+        <div class="status" id="status-label">Проверяем доступ</div>
+        <h1 id="gateway-title">Открываем Leadflow</h1>
+        <p class="lead" id="lead-copy">Это займёт всего пару секунд.</p>
+        <p class="details" id="details-copy" hidden></p>
+        <button id="retry-button" type="button" hidden>Проверить и открыть Leadflow</button>
+        <p class="feedback" id="feedback" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+    <script>
+      (() => {
+        const APP_ORIGIN = "https://app.leadflowru.dedyn.io";
+        const PREFLIGHT_URL = APP_ORIGIN + "/api/preflight";
+        const language = navigator.language && navigator.language.toLowerCase().startsWith("en") ? "en" : "ru";
+        const copy = {
+          ru: {
+            title: "Вход в Leadflow",
+            loadingStatus: "Проверяем доступ",
+            loadingHeading: "Открываем Leadflow",
+            loadingLead: "Это займёт всего пару секунд.",
+            errorStatus: "Leadflow пока недоступен",
+            errorHeading: "Подключите VPN",
+            errorLead: "Leadflow использует OpenAI для более точной генерации сообщений. Без VPN сервис может быть недоступен в вашем регионе.",
+            errorDetails: "Включите VPN, затем нажмите кнопку ниже. Мы проверим соединение и сразу откроем Leadflow.",
+            button: "Проверить и открыть Leadflow",
+            checking: "Проверяем соединение…",
+            failed: "Соединение с Leadflow пока недоступно. Проверьте VPN и попробуйте ещё раз.",
+          },
+          en: {
+            title: "Open Leadflow",
+            loadingStatus: "Checking access",
+            loadingHeading: "Opening Leadflow",
+            loadingLead: "This will only take a couple of seconds.",
+            errorStatus: "Leadflow is currently unavailable",
+            errorHeading: "Connect to a VPN",
+            errorLead: "Leadflow uses OpenAI to generate more accurate messages. The service may be unavailable in your region without a VPN.",
+            errorDetails: "Connect to a VPN, then press the button below. We will check the connection and open Leadflow right away.",
+            button: "Check and open Leadflow",
+            checking: "Checking the connection…",
+            failed: "Leadflow is still unavailable. Check your VPN connection and try again.",
+          },
+        }[language];
+
+        const button = document.getElementById("retry-button");
+        const feedback = document.getElementById("feedback");
+        const panel = document.getElementById("gateway-panel");
+        const statusLabel = document.getElementById("status-label");
+        const title = document.getElementById("gateway-title");
+        const lead = document.getElementById("lead-copy");
+        const details = document.getElementById("details-copy");
+        document.documentElement.lang = language;
+        document.title = copy.title;
+        button.textContent = copy.button;
+
+        const showLoading = () => {
+          panel.setAttribute("aria-busy", "true");
+          statusLabel.textContent = copy.loadingStatus;
+          title.textContent = copy.loadingHeading;
+          lead.textContent = copy.loadingLead;
+          details.hidden = true;
+          button.hidden = true;
+          button.disabled = true;
+          feedback.dataset.kind = "";
+          feedback.textContent = "";
+        };
+
+        const showConnectionError = () => {
+          panel.setAttribute("aria-busy", "false");
+          statusLabel.textContent = copy.errorStatus;
+          title.textContent = copy.errorHeading;
+          lead.textContent = copy.errorLead;
+          details.textContent = copy.errorDetails;
+          details.hidden = false;
+          button.hidden = false;
+          button.disabled = false;
+          button.textContent = copy.button;
+          feedback.dataset.kind = "error";
+          feedback.textContent = copy.failed;
+        };
+
+        const targetUrl = () => {
+          const pagesPrefix = "/it-s-me-studio";
+          const pathname = location.pathname.startsWith(pagesPrefix)
+            ? location.pathname.slice(pagesPrefix.length)
+            : location.pathname;
+          const path = !pathname || pathname === "/" ? "/leadflow" : pathname;
+          return APP_ORIGIN + path + location.search + location.hash;
+        };
+
+        const verify = async () => {
+          showLoading();
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 5000);
+
+          try {
+            const response = await fetch(PREFLIGHT_URL + "?source=gateway&ts=" + Date.now(), {
+              cache: "no-store",
+              mode: "cors",
+              signal: controller.signal,
+            });
+            const payload = await response.json();
+            if (!response.ok || response.headers.get("X-Leadflow-Preflight") !== "ready" || payload.gateway !== "ready") {
+              throw new Error("Unexpected preflight response");
+            }
+            location.replace(targetUrl());
+          } catch {
+            showConnectionError();
+          } finally {
+            clearTimeout(timeout);
+          }
+        };
+
+        button.addEventListener("click", verify);
+        verify();
+      })();
+    </script>
+  </body>
+</html>
+
